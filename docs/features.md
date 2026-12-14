@@ -42,6 +42,10 @@ not get a line.
 
 ## Features
 
+- **Connect Account.** Builds with browser panels and a configured Twitch or
+  Restream app use the OBS Studio Rust sign-in service. Manual stream keys
+  remain available. *All*. Issue [#6776](https://github.com/obs-rust/obs-studio/issues/6776).
+
 - **Hybrid Rust/C application build.** Completed Rust ports replace their C
   equivalents in the normal application; unported components remain available.
   Property parameter destructors observe the original parameter during replacement
