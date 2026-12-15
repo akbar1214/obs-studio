@@ -409,10 +409,12 @@ jobs:
             && [[ "${GITHUB_EVENT_NAME}" == pull_request || "${GITHUB_EVENT_NAME}" == merge_group ]]; then
             deferred=true
           fi
-          # master pushes run every lane the scope would skip on a PR,
-          # Fast Gate included even for a docs-only change (#2079).
+          # Non-deferred runs keep Fast Gate active even on non-markdown docs
+          # changes (#2079); master pushes respect ci_scope.py's catch-up diff
+          # (ci/master_scope_base.py) for qt and tier2, while full events and
+          # the 'ALL' fallback still set qt=true tier2=true (#6579).
           if [[ "${deferred}" != true ]]; then
-            qt=true tier2=true docs_only=false
+            docs_only=false
           fi
           # Measurement jobs keep their app builds and Fast Gate, not unrelated matrices.
           if [[ "$FLATPAK_MEASUREMENT_ONLY" == true || "$NATIVE_MEASUREMENT_ONLY" == true ]]; then
@@ -2267,7 +2269,7 @@ jobs:
     runs-on: ${{ inputs.mq-heavy-labels != '' && fromJSON(inputs.mq-heavy-labels) || 'ubuntu-26.04' }}
     # Independent of Fast Gate: no outputs/artifacts consumed (Refs #4990).
     needs: [check-event, ci-mode]
-    if: ${{ !inputs.flatpak-measurement-only && !inputs.native-cache-measurement-only && always() && !cancelled() && ((github.event_name == 'pull_request' && needs.check-event.outputs.docs_only != 'true' && needs.ci-mode.outputs.skip_rust-cross-lint != 'true') || (github.event_name == 'merge_group' && needs.check-event.outputs.cross_lint == 'true' && !(needs.check-event.outputs.macos == 'true' && needs.check-event.outputs.deferred == 'true' && needs.check-event.outputs.windows_link == 'true' && needs.check-event.outputs.docs_only != 'true')) || (github.event_name != 'pull_request' && github.event_name != 'merge_group' && (needs.check-event.outputs.deferred != 'true' || needs.check-event.outputs.macos == 'true' || needs.check-event.outputs.windows == 'true' || needs.check-event.outputs.cross_lint == 'true'))) }}
+    if: ${{ !inputs.flatpak-measurement-only && !inputs.native-cache-measurement-only && always() && !cancelled() && ((github.event_name == 'pull_request' && needs.check-event.outputs.docs_only != 'true' && needs.ci-mode.outputs.skip_rust-cross-lint != 'true') || (github.event_name == 'merge_group' && needs.check-event.outputs.cross_lint == 'true' && !(needs.check-event.outputs.macos == 'true' && needs.check-event.outputs.deferred == 'true' && needs.check-event.outputs.windows_link == 'true' && needs.check-event.outputs.docs_only != 'true')) || (github.event_name != 'pull_request' && github.event_name != 'merge_group' && ((github.event_name != 'push' && needs.check-event.outputs.deferred != 'true') || needs.check-event.outputs.macos == 'true' || needs.check-event.outputs.windows == 'true' || needs.check-event.outputs.cross_lint == 'true'))) }}
     defaults:
       run:
         shell: bash
